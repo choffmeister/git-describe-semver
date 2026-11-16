@@ -50,13 +50,16 @@ runs:
           exit 1
         fi
         ARCHIVE="git-describe-semver_${TAG#v}_linux_amd64.tar.gz"
-        TMP="$(mktemp -d)"
+        BIN_DIR="$RUNNER_TEMP/git-describe-semver"
+        TMP="$(mktemp -d "$RUNNER_TEMP/tmp.XXXXXX")"
         cd "$TMP"
         curl -fsSLO "https://github.com/$REPO/releases/download/$TAG/$ARCHIVE"
         curl -fsSLO "https://github.com/$REPO/releases/download/$TAG/checksums.txt"
         grep " $ARCHIVE\$" checksums.txt | sha256sum -c -
         tar xzf "$ARCHIVE" git-describe-semver
-        mv git-describe-semver /usr/local/bin
+        mkdir -p "$BIN_DIR"
+        mv git-describe-semver "$BIN_DIR"
+        echo "$BIN_DIR" >> "$GITHUB_PATH"
       shell: bash
       env:
         INPUT_VERSION: ${{ inputs.version }}
@@ -74,7 +77,7 @@ runs:
         if [[ "$INPUT_DROP_PREFIX" == "true" ]]; then ARGS+=(--drop-prefix); fi
         if [[ "$INPUT_PRERELEASE_TIMESTAMPED" == "true" ]]; then ARGS+=(--prerelease-timestamped); fi
         if [[ -n "$INPUT_NEXT_RELEASE" ]]; then ARGS+=(--next-release="$INPUT_NEXT_RELEASE"); fi
-        git-describe-semver "${ARGS[@]}" "$GITHUB_OUTPUT"
+        "$RUNNER_TEMP/git-describe-semver/git-describe-semver" "${ARGS[@]}" "$GITHUB_OUTPUT"
       shell: bash
       env:
         INPUT_DIR: ${{ inputs.dir }}
